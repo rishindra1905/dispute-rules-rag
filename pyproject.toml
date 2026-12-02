@@ -1,0 +1,15 @@
+[project]
+name = "dispute-rules-rag"
+version = "0.1.0"
+description = "Retrieval over public card-network and Stripe dispute rules, answering what evidence wins a dispute, with citations and a versioned evaluation harness."
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

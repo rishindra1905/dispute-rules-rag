@@ -1,0 +1,49 @@
+# Runs on every push and pull request. Everything uses the sample corpus and the
+# free components (hashing embedder, extractive answerer): no secrets, no network
+# calls to the document publishers, no paid API.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+
+  eval-regression:
+    # Build the index, check the data, then score the labeled question set and fail
+    # if any gated metric dropped below evals/baseline.json by more than its tolerance.
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_MODE: sample
+      DUCKDB_PATH: ${{ github.workspace }}/ci.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m dispute_rag build
+      - run: python -m dispute_rag check
+      - run: python -m dispute_rag eval --matrix --check-baseline
+      - name: Add the eval report to the job summary
+        if: always()
+        run: cat reports/latest.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: reports/

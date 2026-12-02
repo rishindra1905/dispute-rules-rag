@@ -1,0 +1,9 @@
+{
+  "version": "v1",
+  "description": "Hand-labeled questions for the sample corpus: 34 answerable, 4 out of scope.",
+  "corpus": "sample",
+  "created": "2026-12-02",
+  "questions": 38,
+  "answerable": 34,
+  "sha256": "2b9b6a0008a1443e1f22a5ed1814535c171f5ecd3de3595bde4120386cbd1f76"
+}

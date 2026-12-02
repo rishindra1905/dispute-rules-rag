@@ -1,0 +1,40 @@
+{
+  "eval_set": "v1",
+  "eval_set_sha256": "2b9b6a0008a1443e1f22a5ed1814535c171f5ecd3de3595bde4120386cbd1f76",
+  "corpus_sha256": "cf9001e3afc2829f5f6d0c0e46b32d98b3db01d7faabaf75d630264fd4f77f37",
+  "config": {
+    "retriever": "hybrid",
+    "network_filter": "auto",
+    "top_k": 5,
+    "embedder": "hashing-v1-1024",
+    "chunk_max_words": 120,
+    "chunk_overlap_words": 25,
+    "answerer": "extractive",
+    "min_confidence": 0.3
+  },
+  "tolerance": 0.02,
+  "gated_metrics": [
+    "recall_at_5",
+    "mrr",
+    "key_fact_recall",
+    "abstention_accuracy",
+    "false_answer_rate"
+  ],
+  "metrics": {
+    "questions": 38,
+    "answerable": 34,
+    "recall_at_1": 0.6912,
+    "recall_at_3": 0.9265,
+    "recall_at_5": 0.9559,
+    "hit_at_5": 0.9706,
+    "mrr": 0.8309,
+    "answered_rate": 1.0,
+    "citation_valid_rate": 1.0,
+    "citation_precision": 0.4951,
+    "key_fact_recall": 0.7941,
+    "supported_sentence_rate": 1.0,
+    "abstention_accuracy": 0.9474,
+    "false_answer_rate": 0.5,
+    "latency_ms_p50": 0.2
+  }
+}

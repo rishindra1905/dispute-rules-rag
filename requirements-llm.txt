@@ -1,0 +1,4 @@
+# Extras: the paid answerer (Claude) and a real local embedding model.
+-r requirements.txt
+anthropic~=2.14
+sentence-transformers~=6.3

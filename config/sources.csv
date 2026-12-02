@@ -1,0 +1,7 @@
+source_id,network,title,url,format
+stripe-disputes-overview,stripe,Stripe docs: Disputes,https://docs.stripe.com/disputes.md,markdown
+stripe-responding,stripe,Stripe docs: Respond to disputes,https://docs.stripe.com/disputes/responding.md,markdown
+stripe-dispute-categories,stripe,Stripe docs: Dispute reason code categories,https://docs.stripe.com/disputes/categories.md,markdown
+stripe-reason-code-requirements,stripe,Stripe docs: Dispute reason codes and defense requirements,https://docs.stripe.com/disputes/reason-codes-defense-requirements.md,markdown
+visa-core-rules,visa,Visa Core Rules and Visa Product and Service Rules (public edition),https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf,pdf
+mastercard-chargeback-guide,mastercard,Mastercard Chargeback Guide (merchant edition),https://www.mastercard.us/content/dam/mccom/en-us/documents/rules/chargeback-guide.pdf,pdf

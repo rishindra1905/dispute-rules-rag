@@ -1,0 +1,5 @@
+# Tests and linting (used by CI).
+-r requirements.txt
+pytest~=9.2
+ruff~=0.17.6
+anthropic~=2.14  # only to test the Claude answerer with a fake client; no API calls
