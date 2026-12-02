@@ -225,6 +225,30 @@ run.py                setup / demo / test / eval / ask / live / ask-live, on any
 .github/workflows/    CI
 ```
 
+## Tested on
+
+Runs done in December 2026:
+
+- **Windows 11, Python 3.11.3:** `py run.py setup`, `py run.py demo`, `py run.py test` (37 tests) and
+  `py run.py eval` (no gated metric regressed) pass.
+- **Live mode on Windows:** `py run.py live` downloaded all 6 sources (the Visa PDF is 7.7 MB, the
+  Mastercard PDF 2.0 MB), parsed them into 4,785 chunks and passed all 8 data checks. This run found a
+  bug the sample corpus never hit: Stripe's categories page repeats one sub-heading and paragraph, which
+  produced duplicate chunk ids. Chunk ids now include the sub-section's position.
+- **Eval set v1 on the live index**, for reference only. Its gold sections point at the sample corpus,
+  so retrieval metrics are 0 by construction; only the answer-side metrics carry over. There is no
+  Amex source in live mode.
+
+  | Metric | Sample corpus (baseline) | Live documents |
+  |---|---|---|
+  | key_fact_recall | 0.79 | 0.53 |
+  | answerable questions answered | 34 of 34 | 33 of 34 |
+  | off-topic questions answered | 2 of 4 | 3 of 4 |
+  | abstention_accuracy | 0.95 | 0.89 |
+
+  `evals/baseline.json` is unchanged; a live baseline needs a labeled live eval set (see below).
+- **CI (Ubuntu):** lint, unit tests and the eval with the baseline gate on every push.
+
 ## Not done yet
 
 - Results with `all-MiniLM-L6-v2` embeddings and with the Claude answerer, compared with the free baseline.
