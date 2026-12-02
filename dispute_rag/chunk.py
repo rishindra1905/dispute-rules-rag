@@ -99,7 +99,9 @@ def _pack(sentences: list[str], max_words: int, overlap_words: int) -> list[list
 
 def chunk_document(doc: Document, max_words: int, overlap_words: int) -> list[Chunk]:
     chunks = []
-    for section in split_sections(doc):
+    # `position` keeps ids unique when a document repeats a sub-heading and its text
+    # under one section id (level-3 parts share their parent's id and restart ordinals).
+    for position, section in enumerate(split_sections(doc)):
         heading_path = " > ".join(section.headings)
         header = f"{doc.title} > {heading_path}" if heading_path else doc.title
         for ordinal, sentences in enumerate(_pack(split_sentences("\n".join(section.lines)), max_words, overlap_words)):
@@ -108,7 +110,7 @@ def chunk_document(doc: Document, max_words: int, overlap_words: int) -> list[Ch
             content_hash = sha256(embed_text)
             chunks.append(
                 Chunk(
-                    chunk_id=sha256(f"{section.section_id}|{ordinal}|{content_hash}")[:16],
+                    chunk_id=sha256(f"{section.section_id}|{position}|{ordinal}|{content_hash}")[:16],
                     doc_id=doc.doc_id,
                     section_id=section.section_id,
                     heading_path=heading_path,

@@ -50,6 +50,15 @@ def test_chunks_carry_header_and_stable_ids():
     assert first[0].section_id == "d1#fraud"
 
 
+def test_repeated_subsections_get_unique_chunk_ids():
+    # Real docs repeat the same sub-heading and text under one level-2 heading (Stripe's
+    # categories page does this); each copy must still get its own chunk id.
+    body = "## Defense\n### How to overturn it\nSend proof.\n### How to overturn it\nSend proof.\n"
+    chunks = chunk_document(doc(body), 120, 25)
+    assert len(chunks) == 2
+    assert len({c.chunk_id for c in chunks}) == 2
+
+
 def test_pack_respects_limit_and_overlaps():
     sentences = [f"Sentence number {i} has six words." for i in range(20)]  # 6 words each
     chunks = _pack(sentences, max_words=30, overlap_words=12)
