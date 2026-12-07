@@ -52,7 +52,7 @@ and are not official text).
 **Windows (PowerShell)**
 
 ```powershell
-git clone <repo-url>
+git clone https://github.com/rishindra1905/dispute-rules-rag.git
 cd dispute-rules-rag
 py run.py setup
 py run.py demo
@@ -61,7 +61,7 @@ py run.py demo
 **macOS / Linux**
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/rishindra1905/dispute-rules-rag.git
 cd dispute-rules-rag
 python3 run.py setup
 python3 run.py demo
