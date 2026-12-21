@@ -17,9 +17,9 @@ from dataclasses import asdict
 
 from . import store
 from .answer import get_answerer
+from .backend import retriever_factory
 from .config import get_settings
 from .embed import get_embedder
-from .retrieve import Retriever
 
 
 def cmd_fetch(settings, args) -> int:
@@ -42,8 +42,9 @@ def cmd_build(settings, args) -> int:
 
 def cmd_ask(settings, args) -> int:
     with store.connect(settings.duckdb_path) as con:
-        retriever = Retriever(con, get_embedder(settings), settings.retriever, settings.network_filter)
-        retrieval = retriever.search(args.question, k=args.k or settings.top_k, network=args.network)
+        with retriever_factory(con, settings, get_embedder(settings)) as make:
+            retriever = make(settings.retriever, settings.network_filter)
+            retrieval = retriever.search(args.question, k=args.k or settings.top_k, network=args.network)
         answer = get_answerer(settings).answer(retrieval, idf=retriever.bm25.weight)
     print(f"\n{answer.text}\n")
     print(f"confidence {retrieval.confidence:.2f}   network filter: {retrieval.network or 'none'}   "

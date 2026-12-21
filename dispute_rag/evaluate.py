@@ -37,6 +37,7 @@ from pathlib import Path
 
 from . import store
 from .answer import Answer, get_answerer, strip_citations
+from .backend import retriever_factory
 from .config import Settings
 from .embed import get_embedder
 from .retrieve import Retrieval, Retriever
@@ -243,13 +244,13 @@ def evaluate(questions: list[dict], retriever: Retriever, answerer, k: int) -> l
     return results
 
 
-def run_matrix(con, settings: Settings, questions: list[dict], embedder) -> list[dict]:
+def run_matrix(make_retriever, settings: Settings, questions: list[dict]) -> list[dict]:
     """Retrieval metrics for every retriever and network-filter setting (no answering, no cost)."""
     answerable = [q for q in questions if q["answerable"]]
     rows = []
     for mode in ("bm25", "vector", "hybrid"):
         for network_filter in ("off", "auto"):
-            retriever = Retriever(con, embedder, mode, network_filter)
+            retriever = make_retriever(mode, network_filter)
             sections = [ranked_sections(retriever.search(q["question"], k=settings.top_k)) for q in answerable]
             golds = [q["gold_sections"] for q in answerable]
             rows.append(
@@ -385,29 +386,32 @@ def run_eval_command(settings: Settings, args) -> int:
         questions = questions[: args.limit]
     embedder = get_embedder(settings)
     with store.connect(settings.duckdb_path) as con:
-        retriever = Retriever(con, embedder, settings.retriever, settings.network_filter)
-        results = evaluate(questions, retriever, get_answerer(settings), settings.top_k)
-        report = {
-            "run_id": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
-            "eval_set": manifest["version"],
-            "eval_set_sha256": manifest["sha256"],
-            "corpus_sha256": store.corpus_sha256(con),
-            "config": {
-                "retriever": settings.retriever,
-                "network_filter": settings.network_filter,
-                "top_k": settings.top_k,
-                "embedder": embedder.id,
-                "chunk_max_words": settings.chunk_max_words,
-                "chunk_overlap_words": settings.chunk_overlap_words,
-                "answerer": settings.answerer if settings.answerer != "claude" else f"claude:{settings.claude_model}",
-                "min_confidence": settings.min_confidence,
-            },
-            "metrics": aggregate(results),
-            "by_network": by_network(results),
-            "matrix": run_matrix(con, settings, questions, embedder) if args.matrix else None,
-        }
-        report["threshold_sweep"] = threshold_sweep(results) if args.matrix else None
-        save_run(con, report, results)
+        with retriever_factory(con, settings, embedder) as make:
+            retriever = make(settings.retriever, settings.network_filter)
+            results = evaluate(questions, retriever, get_answerer(settings), settings.top_k)
+            report = {
+                "run_id": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
+                "eval_set": manifest["version"],
+                "eval_set_sha256": manifest["sha256"],
+                "corpus_sha256": store.corpus_sha256(con),
+                "config": {
+                    "retriever": settings.retriever,
+                    "network_filter": settings.network_filter,
+                    "top_k": settings.top_k,
+                    "embedder": embedder.id,
+                    "chunk_max_words": settings.chunk_max_words,
+                    "chunk_overlap_words": settings.chunk_overlap_words,
+                    "answerer": settings.answerer
+                    if settings.answerer != "claude"
+                    else f"claude:{settings.claude_model}",
+                    "min_confidence": settings.min_confidence,
+                },
+                "metrics": aggregate(results),
+                "by_network": by_network(results),
+                "matrix": run_matrix(make, settings, questions) if args.matrix else None,
+            }
+            report["threshold_sweep"] = threshold_sweep(results) if args.matrix else None
+            save_run(con, report, results)
 
     baseline_path = settings.evals_dir / "baseline.json"
     problems = None

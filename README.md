@@ -18,6 +18,28 @@ hand-labeled question set, and CI fails if retrieval or answer quality drops.
 - **Data quality checks** on the index and **GitHub Actions** CI with a regression gate against a
   committed baseline
 
+## Web app and API
+
+A FastAPI service (`POST /api/ask`, `GET /healthz`) with a small React page, searching either
+DuckDB or PostgreSQL with pgvector.
+
+```bash
+docker compose up --build      # app + PostgreSQL, then open http://localhost:8000
+```
+
+Without Docker (Windows: use `py`):
+
+```bash
+python run.py setup
+cd web && npm ci && npm run build && cd ..
+python run.py serve
+```
+
+Set `DATABASE_URL` to search in PostgreSQL. BM25, rank fusion and the confidence score are the
+same code on both backends, and CI scores both against the same baseline. The container answers
+with the free extractive answerer over the sample corpus. The paid Claude answerer is refused
+unless `ALLOW_PAID_API=1` is also set. Azure deployment steps: [deploy/azure.md](deploy/azure.md).
+
 ## Architecture
 
 ```mermaid

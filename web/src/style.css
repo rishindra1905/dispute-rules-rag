@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+h1 { margin: 0; } h2 { font-size: 1.05rem; margin-top: 28px; }
+.lead, .meta { opacity: 0.75; }
+.meta { font-size: 0.85rem; }
+form { display: flex; gap: 8px; flex-wrap: wrap; }
+input { flex: 1 1 320px; }
+input, select, button { font: inherit; padding: 9px 12px; border: 1px solid #8886; border-radius: 8px; }
+button { cursor: pointer; } button:disabled { opacity: 0.5; cursor: default; }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.examples button { font-size: 0.85rem; }
+.answer { font-size: 1.05rem; }
+details { border: 1px solid #8884; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+details.cited { border-color: #2f7d5b; border-width: 2px; }
+[role="alert"] { color: #c0392b; }

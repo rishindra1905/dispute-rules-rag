@@ -5,6 +5,7 @@
     python run.py test       lint + unit tests
     python run.py eval       run the eval and fail if a gated metric fell below the baseline
     python run.py ask "..."  answer one question with citations (sample corpus)
+    python run.py serve      API and web page on http://localhost:8000
     python run.py live       download the public documents and index them (needs internet)
     python run.py ask-live "..."  answer one question from the public documents
 
@@ -54,6 +55,12 @@ def demo():
     sh(PY, "-m", "dispute_rag", "eval", "--matrix", env=SAMPLE)
 
 
+def serve():
+    """API and web page on http://localhost:8000 (build the page first: cd web, npm ci, npm run build)."""
+    require_venv()
+    sh(PY, "-m", "uvicorn", "dispute_rag.api:app", "--port", "8000", env=SAMPLE)
+
+
 def test():
     require_venv()
     sh(PY, "-m", "ruff", "check", ".")
@@ -91,7 +98,16 @@ def ask_live():
     sh(PY, "-m", "dispute_rag", "ask", _question(), env=LIVE)
 
 
-TASKS = {"setup": setup, "demo": demo, "test": test, "eval": evaluate, "ask": ask, "live": live, "ask-live": ask_live}
+TASKS = {
+    "setup": setup,
+    "demo": demo,
+    "test": test,
+    "eval": evaluate,
+    "ask": ask,
+    "serve": serve,
+    "live": live,
+    "ask-live": ask_live,
+}
 TAKES_QUESTION = {"ask", "ask-live"}
 
 if __name__ == "__main__":

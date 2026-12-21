@@ -35,6 +35,8 @@ class Settings:
     raw_dir: Path
 
     duckdb_path: Path
+    # Set to search in PostgreSQL + pgvector instead of DuckDB.
+    database_url: str
 
     # Chunking. Words, not model tokens, so the numbers mean the same for every embedder.
     chunk_max_words: int
@@ -72,6 +74,7 @@ def get_settings(**overrides) -> Settings:
         sources_csv=Path(env("SOURCES_CSV", str(REPO_ROOT / "config" / "sources.csv"))),
         raw_dir=Path(env("RAW_DIR", str(REPO_ROOT / "data" / "raw"))),
         duckdb_path=Path(env("DUCKDB_PATH", str(REPO_ROOT / "index.duckdb"))),
+        database_url=env("DATABASE_URL", ""),
         chunk_max_words=int(env("CHUNK_MAX_WORDS", "120")),
         chunk_overlap_words=int(env("CHUNK_OVERLAP_WORDS", "25")),
         embedder=env("EMBEDDER", "hashing"),

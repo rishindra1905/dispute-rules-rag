@@ -3,3 +3,6 @@ numpy~=2.3
 duckdb~=2.0
 requests~=2.34
 pypdf~=6.1
+fastapi~=0.168
+uvicorn~=0.58
+psycopg[binary,pool]~=3.3

@@ -119,17 +119,20 @@ class Retriever:
         if mode not in {"hybrid", "vector", "bm25"}:
             raise ValueError(f"RETRIEVER must be hybrid, vector or bm25, not {mode!r}")
         self.con, self.embedder, self.mode, self.network_filter = con, embedder, mode, network_filter
-        rows = con.execute(
+        rows = self._load_rows()
+        self.chunks = {r[0]: r for r in rows}
+        self.order = [r[0] for r in rows]
+        self.tokens = [analyze(r[7]) for r in rows]
+        self.bm25 = BM25(self.tokens)
+
+    def _load_rows(self) -> list[tuple]:
+        return self.con.execute(
             """
             select c.chunk_id, c.doc_id, c.section_id, d.title, c.heading_path, d.network, c.text, c.embed_text
             from rag.chunks c join rag.current_documents d using (doc_id)
             order by c.chunk_id
             """
         ).fetchall()
-        self.chunks = {r[0]: r for r in rows}
-        self.order = [r[0] for r in rows]
-        self.tokens = [analyze(r[7]) for r in rows]
-        self.bm25 = BM25(self.tokens)
 
     def _allowed(self, network: str | None) -> list[str] | None:
         return [network, *SHARED_NETWORKS] if network else None
