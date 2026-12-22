@@ -6,7 +6,7 @@
     "retriever": "hybrid",
     "network_filter": "auto",
     "top_k": 5,
-    "embedder": "hashing-v1-1024",
+    "embedder": "onnx-all-MiniLM-L6-v2",
     "chunk_max_words": 120,
     "chunk_overlap_words": 25,
     "answerer": "extractive",
@@ -23,18 +23,18 @@
   "metrics": {
     "questions": 38,
     "answerable": 34,
-    "recall_at_1": 0.6912,
-    "recall_at_3": 0.9265,
-    "recall_at_5": 0.9559,
-    "hit_at_5": 0.9706,
-    "mrr": 0.8309,
+    "recall_at_1": 0.8529,
+    "recall_at_3": 0.9559,
+    "recall_at_5": 0.9853,
+    "hit_at_5": 1.0,
+    "mrr": 0.9338,
     "answered_rate": 1.0,
     "citation_valid_rate": 1.0,
-    "citation_precision": 0.4951,
-    "key_fact_recall": 0.7941,
+    "citation_precision": 0.5049,
+    "key_fact_recall": 0.8382,
     "supported_sentence_rate": 1.0,
     "abstention_accuracy": 0.9474,
     "false_answer_rate": 0.5,
-    "latency_ms_p50": 0.2
+    "latency_ms_p50": 0.3
   }
 }

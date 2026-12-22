@@ -1,9 +1,11 @@
 import json
 import shutil
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
+from dispute_rag import store
 from dispute_rag.answer import Answer
 from dispute_rag.config import REPO_ROOT
 from dispute_rag.evaluate import (
@@ -17,6 +19,7 @@ from dispute_rag.evaluate import (
     run_eval_command,
     supported_sentence_rate,
 )
+from dispute_rag.pipeline import build
 
 
 def test_retrieval_metrics():
@@ -65,10 +68,20 @@ def test_edited_eval_set_is_rejected(settings, tmp_path):
     load_eval_set(edited, "v1")
 
 
-def test_eval_meets_the_committed_baseline(settings, built, tmp_path):
-    built.close()
-    args = SimpleNamespace(matrix=True, check_baseline=True, update_baseline=False, limit=None)
-    assert run_eval_command(settings, args) == 0
+GATE = SimpleNamespace(matrix=True, check_baseline=True, update_baseline=False, limit=None)
+
+
+def test_eval_meets_the_committed_baseline(settings, tmp_path):
+    shipped = replace(settings, embedder="onnx")  # the baseline is recorded with the embedder that ships
+    con = store.connect(shipped.duckdb_path)
+    build(con, shipped)
+    con.close()
+    assert run_eval_command(shipped, GATE) == 0
     report = json.loads(next((tmp_path / "reports").glob("eval-*.json")).read_text(encoding="utf-8"))
     assert report["metrics"]["questions"] == 38
     assert {r["retriever"] for r in report["matrix"]} == {"bm25", "vector", "hybrid"}
+
+
+def test_gate_blocks_a_weaker_embedder(settings, built):
+    built.close()
+    assert run_eval_command(settings, GATE) == 1

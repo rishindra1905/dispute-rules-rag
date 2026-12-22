@@ -1,6 +1,7 @@
 # Core: everything needed to build the index and run the eval locally, offline, with no API key.
 numpy~=2.3
 duckdb~=2.0
+fastembed~=0.10.0
 requests~=2.34
 pypdf~=6.1
 fastapi~=0.168

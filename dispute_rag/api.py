@@ -75,6 +75,7 @@ def create_app(settings=None, web_dir: Path | None = None) -> FastAPI:
         return {
             "status": "ok",
             "chunks": len(state["retriever"].chunks),
+            "embedder": state["retriever"].embedder.id,
             "backend": "postgres" if settings.database_url else "duckdb",
         }
 

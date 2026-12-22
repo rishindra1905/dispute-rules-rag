@@ -11,6 +11,10 @@ WORKDIR /app
 ENV PYTHONUNBUFFERED=1 SOURCE_MODE=sample ANSWERER=extractive DUCKDB_PATH=/tmp/index.duckdb
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
+# Bake the embedding model into the image, then stay offline: startup never depends on a download.
+ENV EMBEDDER=onnx FASTEMBED_CACHE_PATH=/opt/models
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('sentence-transformers/all-MiniLM-L6-v2')"
+ENV HF_HUB_OFFLINE=1
 COPY dispute_rag/ dispute_rag/
 COPY config/ config/
 COPY corpus/ corpus/

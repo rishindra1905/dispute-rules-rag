@@ -70,8 +70,9 @@ def test():
 
 def evaluate():
     require_venv()
-    sh(PY, "-m", "dispute_rag", "build", env=SAMPLE)
-    sh(PY, "-m", "dispute_rag", "eval", "--check-baseline", env=SAMPLE)
+    env = {**SAMPLE, "EMBEDDER": "onnx"}  # the baseline is recorded with the embedder that ships
+    sh(PY, "-m", "dispute_rag", "build", env=env)
+    sh(PY, "-m", "dispute_rag", "eval", "--check-baseline", env=env)
 
 
 def _question() -> str:

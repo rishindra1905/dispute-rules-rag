@@ -40,7 +40,8 @@ python run.py serve
 
 Set `DATABASE_URL` to search in PostgreSQL. BM25, rank fusion and the confidence score are the
 same code on both backends, and CI scores both against the same baseline. The container answers
-with the free extractive answerer over the sample corpus. The paid Claude answerer is refused
+with the free extractive answerer over the sample corpus, using `all-MiniLM-L6-v2` embeddings on ONNX
+Runtime. The model is baked into the image, so startup needs no download. The paid Claude answerer is refused
 unless `ALLOW_PAID_API=1` is also set. Azure deployment steps: [deploy/azure.md](deploy/azure.md).
 
 ## Architecture
@@ -70,7 +71,7 @@ flowchart LR
 
 ## Quick start (no account, no API key, no network, about 2 minutes)
 
-Needs Python 3.10 to 3.13. The demo uses the **sample corpus** in `corpus/sample`: ten short
+Needs Python 3.11 to 3.13. The demo uses the **sample corpus** in `corpus/sample`: ten short
 summaries written for this project that paraphrase the public sources (they are marked as samples
 and are not official text).
 
@@ -138,15 +139,18 @@ documents' wording) and 4 out of scope (the right answer is "not found").
 | supported_sentence_rate | Are an answer's words mostly found in the chunks it cites (a cheap faithfulness check)? |
 | abstention_accuracy, false_answer_rate | Does it answer what it can and refuse what it cannot? |
 
-### Results on the sample corpus (free path: hashing embedder, extractive answerer)
+### Results on the sample corpus (extractive answerer)
 
-| Metric | Value |
-|---|---|
-| recall@1 / @3 / @5 | 0.69 / 0.93 / 0.96 |
-| MRR | 0.83 |
-| key_fact_recall | 0.79 |
-| citation_valid_rate / supported_sentence_rate | 1.00 / 1.00 |
-| abstention_accuracy | 0.95 (2 of 4 out-of-scope questions still answered) |
+The deployed app and the CI gate use `all-MiniLM-L6-v2` on ONNX Runtime (`EMBEDDER=onnx`). The hashing
+embedder is the no-download baseline it had to beat.
+
+| Metric | Hashing baseline | MiniLM (deployed) |
+|---|---|---|
+| recall@1 / @3 / @5 | 0.69 / 0.93 / 0.96 | 0.85 / 0.96 / 0.99 |
+| MRR | 0.83 | 0.93 |
+| key_fact_recall | 0.79 | 0.84 |
+| citation_valid_rate / supported_sentence_rate | 1.00 / 1.00 | 1.00 / 1.00 |
+| abstention_accuracy | 0.95 (2 of 4 out-of-scope questions still answered) | 0.95 (same 2) |
 
 `eval --matrix` also compares every retriever with and without the network filter:
 
@@ -155,12 +159,15 @@ documents' wording) and 4 out of scope (the right answer is "not found").
 | bm25 | off | 0.65 | 0.99 | 0.82 |
 | bm25 | auto | 0.68 | 0.99 | 0.83 |
 | vector (hashing) | auto | 0.69 | 0.96 | 0.83 |
-| hybrid | auto | 0.69 | 0.96 | 0.83 |
+| hybrid (hashing) | auto | 0.69 | 0.96 | 0.83 |
+| vector (MiniLM) | auto | 0.76 | 0.94 | 0.86 |
+| hybrid (MiniLM) | auto | 0.85 | 0.99 | 0.93 |
 
 What the numbers say, honestly:
 
-- The free embedder hashes words, so it is lexical like BM25 and the hybrid adds little on this small
-  corpus. The interesting comparison is with a real embedding model (below) on paraphrased questions.
+- Hashing is lexical like BM25, so fusing the two adds little. MiniLM captures meaning, so the hybrid
+  beats either half on its own.
+- This is a small set: 34 answerable questions, so one question is worth about 0.03.
 - The network filter helps rank 1 (a Visa question stops matching Mastercard text).
 - Abstention from retrieval confidence alone is a trade-off, shown in the report's threshold sweep:
   at `MIN_CONFIDENCE=0.3` every answerable question is answered but 2 of 4 out-of-scope questions are
@@ -203,7 +210,7 @@ a labeled set for the live documents would be a new eval set version.
 
 ## Optional: Claude answers and a real embedding model
 
-Both need the extras: `.venv\Scripts\pip install -r requirements-llm.txt` (Windows) or
+The Claude answerer needs the extras: `.venv\Scripts\pip install -r requirements-llm.txt` (Windows) or
 `.venv/bin/pip install -r requirements-llm.txt`.
 
 **Claude answerer (paid per token).** Copy `.env.example` to `.env`, set `ANSWERER=claude` and
@@ -214,9 +221,10 @@ Citation numbers that point at no retrieved passage are counted as invalid in th
 `python -m dispute_rag eval --limit 5` runs a cheap first check. The default model is
 `claude-opus-5-5`; set `CLAUDE_MODEL` to compare others.
 
-**Local embedding model (free).** Set `EMBEDDER=sentence-transformers` (model
-`all-MiniLM-L6-v2` by default, downloaded once, runs on CPU) and rebuild. Vectors are cached per
-embedder, so switching back and forth does not recompute anything.
+**Local embedding model (free, no extras needed).** Set `EMBEDDER=onnx` (model `all-MiniLM-L6-v2` by
+default, about 90 MB, downloaded once, runs on CPU) and rebuild. `run.py eval` already uses it.
+`EMBEDDER=sentence-transformers` runs the same model on PyTorch and scores the same. Vectors are cached
+per embedder, so switching back and forth does not recompute anything.
 
 ## Design choices
 
@@ -231,8 +239,8 @@ embedder, so switching back and forth does not recompute anything.
   filter and the similarity search are one SQL query. At this size no separate vector database is needed.
 - **Reciprocal rank fusion** for hybrid search, because BM25 scores and cosine similarities are on
   different scales and RRF needs no tuning between them.
-- **A free path for everything.** CI and the demo run with no key and no network: hashing embedder,
-  extractive answerer, sample corpus. The paid model is swapped in by configuration, and both are
+- **A free path for everything.** CI and the demo need no key: local embeddings, extractive answerer,
+  sample corpus. `run.py demo` also needs no network, because it uses the hashing embedder. The paid model is swapped in by configuration, and both are
   scored by the same eval.
 - **Immutable, hashed eval sets.** A metric is only comparable across runs when the questions,
   the corpus and the config are known, so all three are recorded with every result.
@@ -254,7 +262,7 @@ run.py                setup / demo / test / eval / ask / live / ask-live, on any
 
 Runs done in December 2026:
 
-- **Windows 11, Python 3.11.3:** `py run.py setup`, `py run.py demo`, `py run.py test` (37 tests) and
+- **Windows 11, Python 3.11.3:** `py run.py setup`, `py run.py demo`, `py run.py test` (47 tests) and
   `py run.py eval` (no gated metric regressed) pass.
 - **Live mode on Windows:** `py run.py live` downloaded all 6 sources (the Visa PDF is 7.7 MB, the
   Mastercard PDF 2.0 MB), parsed them into 4,785 chunks and passed all 8 data checks. This run found a
@@ -276,7 +284,7 @@ Runs done in December 2026:
 
 ## Not done yet
 
-- Results with `all-MiniLM-L6-v2` embeddings and with the Claude answerer, compared with the free baseline.
+- Results with the Claude answerer, compared with the free baseline.
 - Labeled eval set for the live public documents (v2), with held-out questions for the abstention threshold.
 - A judge model for faithfulness, to catch answers that reuse the source's words but change the meaning.
 - A reranking step on the top 20 hits.

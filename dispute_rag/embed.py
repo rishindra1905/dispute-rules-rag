@@ -1,10 +1,12 @@
-"""Embedders. Both return L2-normalised float32 vectors, so cosine similarity is a dot product.
+"""Embedders. All return L2-normalised float32 vectors, so cosine similarity is a dot product.
 
 - HashingEmbedder: no model, no download, no network, deterministic on every OS.
   Words (and word pairs) are hashed into a fixed-size vector. It captures shared
   vocabulary, not meaning, so it is the baseline a real embedding model must beat.
 - SentenceTransformerEmbedder: a small open model (all-MiniLM-L6-v2 by default)
   run locally on the CPU. Captures meaning ("never arrived" ~ "not received").
+- OnnxEmbedder: the same model on ONNX Runtime, without PyTorch, so it fits in a small
+  container. This is what the deployed app and the CI gate use.
 """
 
 from __future__ import annotations
@@ -57,9 +59,24 @@ class SentenceTransformerEmbedder:
         return np.asarray(vectors, dtype=np.float32)
 
 
+class OnnxEmbedder:
+    def __init__(self, model_name: str):
+        from fastembed import TextEmbedding  # slow import, only needed for this embedder
+
+        # Downloads once to FASTEMBED_CACHE_PATH. The Docker image ships with the files.
+        self.model = TextEmbedding(model_name)
+        self.id = f"onnx-{model_name.split('/')[-1]}"
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        # FastEmbed already returns normalised vectors for this model.
+        return np.asarray(list(self.model.embed(texts, batch_size=32)), dtype=np.float32)
+
+
 def get_embedder(settings: Settings):
     if settings.embedder == "hashing":
         return HashingEmbedder(settings.hashing_dims)
     if settings.embedder == "sentence-transformers":
         return SentenceTransformerEmbedder(settings.embed_model)
-    raise ValueError(f"EMBEDDER must be 'hashing' or 'sentence-transformers', not {settings.embedder!r}")
+    if settings.embedder == "onnx":
+        return OnnxEmbedder(settings.embed_model)
+    raise ValueError(f"EMBEDDER must be 'hashing', 'onnx' or 'sentence-transformers', not {settings.embedder!r}")

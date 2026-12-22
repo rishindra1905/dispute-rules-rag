@@ -1,6 +1,6 @@
 # Runs on every push and pull request. Everything uses the sample corpus and the
-# free components (hashing embedder, extractive answerer): no secrets, no network
-# calls to the document publishers, no paid API.
+# free components (local embedding models, extractive answerer): no secrets, no network
+# calls to the document publishers, no paid API. Both evals score the embedder that ships.
 name: ci
 
 on:
@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SOURCE_MODE: sample
+      EMBEDDER: onnx
       DUCKDB_PATH: ${{ github.workspace }}/ci.duckdb
     steps:
       - uses: actions/checkout@v4
@@ -63,6 +64,7 @@ jobs:
         options: --health-cmd "pg_isready -U rag" --health-interval 3s --health-retries 20
     env:
       SOURCE_MODE: sample
+      EMBEDDER: onnx
       DUCKDB_PATH: ${{ github.workspace }}/ci.duckdb
       TEST_DATABASE_URL: postgresql://rag:rag@localhost:5432/rag
     steps:
@@ -83,7 +85,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose up --build --detach
       - run: |
-          curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/healthz
+          curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/healthz | grep onnx-all-MiniLM-L6-v2
           curl --fail http://localhost:8000/ > /dev/null
           curl --fail -H 'Content-Type: application/json' \
             -d '{"question":"What evidence wins a Visa 13.1 not received dispute?"}' http://localhost:8000/api/ask

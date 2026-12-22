@@ -42,8 +42,9 @@ class Settings:
     chunk_max_words: int
     chunk_overlap_words: int
 
-    # "hashing" is local, free and deterministic (no download). "sentence-transformers"
-    # runs a small open embedding model on the CPU (downloads it once, ~90 MB).
+    # "hashing" is local, free and deterministic (no download). "onnx" runs a small open
+    # embedding model on the CPU (downloads it once, ~90 MB); the container uses it.
+    # "sentence-transformers" runs the same model on PyTorch (requirements-llm.txt).
     embedder: str
     embed_model: str
     hashing_dims: int

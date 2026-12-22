@@ -1,10 +1,11 @@
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 from dispute_rag.answer import ABSTAIN_TEXT, ClaudeAnswerer, ExtractiveAnswerer
-from dispute_rag.embed import HashingEmbedder
+from dispute_rag.embed import HashingEmbedder, get_embedder
 from dispute_rag.retrieve import Retriever, detect_network, expand_query
 
 
@@ -31,6 +32,23 @@ def test_hashing_embedder_is_deterministic_and_normalised():
     a, b = e.embed(["proof of delivery"]), e.embed(["proof of delivery"])
     assert (a == b).all()
     assert abs(float((a[0] ** 2).sum()) - 1.0) < 1e-5
+
+
+def test_onnx_embedder_captures_meaning(settings):
+    e = get_embedder(replace(settings, embedder="onnx"))
+    parcel, not_received, duplicate = e.embed(
+        ["my parcel never arrived", "merchandise not received", "charged twice for one purchase"]
+    )
+    assert e.id == "onnx-all-MiniLM-L6-v2"
+    assert parcel.dtype == "float32" and parcel.shape == (384,)
+    assert abs(float(parcel @ parcel) - 1.0) < 1e-5
+    # No words in common, so the hashing embedder cannot see this.
+    assert parcel @ not_received > parcel @ duplicate
+
+
+def test_unknown_embedder_is_rejected(settings):
+    with pytest.raises(ValueError, match="EMBEDDER must be"):
+        get_embedder(replace(settings, embedder="word2vec"))
 
 
 @pytest.mark.parametrize("mode", ["bm25", "vector", "hybrid"])
