@@ -20,6 +20,9 @@ hand-labeled question set, and CI fails if retrieval or answer quality drops.
 
 ## Web app and API
 
+**Live demo:** https://dispute-rag-api.gentlemeadow-6df87891.eastus2.azurecontainerapps.io (Azure Container Apps with Azure Database for PostgreSQL; the
+first request after idle time is slow).
+
 A FastAPI service (`POST /api/ask`, `GET /healthz`) with a small React page, searching either
 DuckDB or PostgreSQL with pgvector.
 
